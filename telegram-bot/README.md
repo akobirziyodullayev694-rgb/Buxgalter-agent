@@ -41,6 +41,20 @@ export $(grep -v '^#' telegram-bot/.env | xargs)
 python telegram-bot/bot.py
 ```
 
+## 🎤 Ovozli xabarlar
+Botga ovozli xabar (yoki audio fayl, dumaloq video) yuborsangiz, u avval ovozni matnga
+aylantiradi, "🎤 Tushundim: «…»" deb ko'rsatadi va keyin agent sifatida javob beradi.
+
+`.env` da provayderni tanlang:
+
+| `STT_PROVIDER` | Kalit | Qachon tanlash kerak |
+|---|---|---|
+| `aisha` (standart) | `AISHA_API_KEY` — [space.aisha.group](https://space.aisha.group) | O'zbek tili uchun maxsus o'qitilgan, sheva va aralash (o'zbek-rus) nutqni yaxshi tushunadi |
+| `openai` | `OPENAI_API_KEY` — [platform.openai.com](https://platform.openai.com/api-keys) | Allaqachon OpenAI kalitingiz bo'lsa; rus va ingliz tilida ham kuchli |
+
+Ovoz yozuvlari matnga aylantirilgandan keyin serverda saqlanmaydi (o'chiriladi).
+Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va matn bilan ishlashda davom etadi.
+
 ## Buyruqlar
 | Buyruq | Vazifasi |
 |---|---|
@@ -54,6 +68,7 @@ python telegram-bot/bot.py
 - *"5 ta xodim uchun noyabr oyligini hisobla: …"*
 - 📎 `oborot.xlsx` + izoh: *"IFRS bo'yicha foyda-zarar hisobotini tuz"*
 - *"QQS to'lovchiga o'tsam qancha soliq to'layman? Aylanma 3 mlrd"*
+- 🎤 *"Bugun Anvarga 5 million naqd avans berdim, provodkasini qil"*
 
 ## Xarajat va xavfsizlik
 - Har bir so'rov Anthropic API orqali to'lanadi. `MAX_BUDGET_USD` bitta so'rov uchun

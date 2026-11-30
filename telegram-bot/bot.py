@@ -15,6 +15,7 @@ import re
 import time
 from pathlib import Path
 
+import stt
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from telegram import Update
 from telegram.constants import ChatAction
@@ -218,7 +219,8 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "• Ish haqi, QQS, foyda solig'i hisoblash\n"
         "• Oy yopilishi, moliyaviy hisobotlar, solishtirish\n"
         "• IFRS va buxgalteriya savollari\n\n"
-        "Fayl yuboring yoki savol yozing. Fayl bilan birga izoh (caption) ham yozishingiz mumkin.\n\n"
+        "Fayl yuboring, savol yozing yoki 🎤 ovozli xabar yuboring. "
+        "Fayl bilan birga izoh (caption) ham yozishingiz mumkin.\n\n"
         "Buyruqlar:\n/new — yangi suhbat\n/files — yuklangan fayllar\n/id — ID raqamingiz"
     )
 
@@ -277,6 +279,44 @@ async def on_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await handle_request(update, context, prompt)
 
 
+async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        await update.message.reply_text("Ruxsat yo'q. /start bosing.")
+        return
+    msg = update.message
+    if not stt.is_configured():
+        await msg.reply_text(
+            "🎤 Ovozli xabar hali sozlanmagan. Bot egasi .env faylida STT_PROVIDER va "
+            "AISHA_API_KEY (yoki OPENAI_API_KEY) ni ko'rsatishi kerak. Hozircha matn yozing."
+        )
+        return
+    media = msg.voice or msg.audio or msg.video_note
+    if media.file_size and media.file_size > MAX_FILE_MB * 1024 * 1024:
+        await msg.reply_text(f"Audio juda katta (>{MAX_FILE_MB} MB).")
+        return
+    _, inbox, _ = chat_dirs(update.effective_chat.id)
+    voice_dir = inbox / "voice"
+    voice_dir.mkdir(exist_ok=True)
+    ext = ".mp4" if msg.video_note else ".ogg"
+    path = voice_dir / f"voice_{int(time.time())}{ext}"
+    await (await media.get_file()).download_to_drive(custom_path=path)
+    await context.bot.send_chat_action(update.effective_chat.id, ChatAction.TYPING)
+    try:
+        text = await stt.transcribe(path)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("STT failed: %s", exc)
+        await msg.reply_text(f"🎤 Ovozni matnga aylantirib bo'lmadi ({exc}). Matn bilan yozib ko'ring.")
+        return
+    finally:
+        path.unlink(missing_ok=True)  # don't keep voice recordings
+    await msg.reply_text(f"🎤 Tushundim: «{text}»")
+    await handle_request(
+        update, context,
+        "Foydalanuvchi ovozli xabar yubordi (avtomatik transkripsiya, kichik xatolar bo'lishi mumkin; "
+        f"raqam yoki nom noaniq bo'lsa, aniqlashtiring):\n{text}",
+    )
+
+
 def main() -> None:
     if not ALLOWED_USER_IDS:
         log.warning("ALLOWED_USER_IDS is empty: nobody can use the bot. Send /id to the bot to get your ID.")
@@ -286,6 +326,7 @@ def main() -> None:
     app.add_handler(CommandHandler("new", cmd_new))
     app.add_handler(CommandHandler("files", cmd_files))
     app.add_handler(CommandHandler("id", cmd_id))
+    app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO | filters.VIDEO_NOTE, on_voice))
     app.add_handler(MessageHandler(filters.Document.ALL | filters.PHOTO, on_file))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     log.info("Buxgalter bot started (agent dir: %s)", AGENT_DIR)
