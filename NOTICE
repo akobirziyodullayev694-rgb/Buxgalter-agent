@@ -19,7 +19,36 @@ licensed under the Apache License, Version 2.0:
    https://github.com/personamanagmentlayer/pcl
    Skill: accountant-expert
 
+The following projects are licensed under the MIT License (full texts in licenses/):
+
+4. GAJETOso/financeskills (Copyright (c) 2026 KOMVIA), commit 8f85824
+   https://github.com/gajetoso/financeskills
+   Skills: inventory-costing, fixed-asset-accounting, revenue-recognition,
+   lease-accounting, deferred-tax, ecl-computation, aro-computation,
+   statement-preparation, corporate-consolidation, intercompany-accounting,
+   automated-reconciliation, audit-checklist, forensic-accounting,
+   ai-anomaly-detection, budget-forecast, cvp-breakeven, product-profitability,
+   working-capital-analysis, treasury-management, financial-analysis,
+   crypto-accounting, earned-value-mgmt, esg-reporting, risk-assessment,
+   credit-analysis, three-statement-modeling, company-valuation
+
+5. peterbamuhigire/chwezi-accounting-doctrine (Copyright (c) 2026 Peter Bamuhigire), commit c86170f
+   https://github.com/peterbamuhigire/chwezi-accounting-doctrine
+   61 skills (foundations, IFRS core and specialised standards, subledgers,
+   receivables/payables/treasury, close, disclosures, tax, costing, controls,
+   sector packs, IPSAS, project accounting, carbon accounting) and the
+   doctrine/ folder, copied to references/chwezi/doctrine/.
+
+6. ramyatrouny/ifrs-skill (Copyright (c) 2026 Rami Atrouni), commit fda78bb
+   https://github.com/ramyatrouny/ifrs-skill
+   Skill: ifrs
+
+pcl documentation is additionally licensed under CC BY 4.0 (licenses/CC-BY-4.0-pcl-docs.txt).
+
 Modifications made in this repository:
+- chwezi skills: paths `doctrine/...` rewritten to `references/chwezi/doctrine/...`.
+- Added original skills: industry-playbooks, uzbekistan-tax-pack, payroll-accounting,
+  source-document-bookkeeping.
 - financial-statements/SKILL.md: US GAAP (ASC) presentation references replaced
   with IFRS equivalents (IAS 1 / IFRS 18, IAS 7, IFRS 9, IFRS 15, IFRS 16, IAS 16, IAS 36).
 - journal-entry-prep/SKILL.md: ASC 606 reference replaced with IFRS 15.

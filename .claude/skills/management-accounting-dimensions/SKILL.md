@@ -1,0 +1,182 @@
+---
+name: management-accounting-dimensions
+description: Governed dimensions (cost centre, project, grant, donor restriction, department, branch, product line, customer, supplier, activity, currency, book) and the budget / variance / allocation / contribution-margin / donor-grant reporting they support. Use when designing or implementing management reporting, KPI dashboards, budget vs actual, project profitability, grant utilisation, contribution-margin analysis, or allocation rules. Applies in software, SRS, SDS, test plan, proposal, and business-plan contexts.
+---
+
+# Management Accounting Dimensions
+
+## Overview
+
+Management accounting is built on governed dimensions tied to the ledger. Informal tags do not reconcile and do not survive close. Every dimension is defined in the entity configuration, has a permissions model, and is required / permitted at the CoA-account level.
+
+## Required first reads
+
+- `references/chwezi/doctrine/accounting-finance-doctrine.md`
+- `references/chwezi/doctrine/references/chart-of-accounts.md` (Dimensions section)
+- `references/chwezi/doctrine/references/required-patterns.md`
+- This skill's `references/dimensions-spec.md`.
+
+## Standard dimensions
+
+| Dimension | Use |
+|---|---|
+| Entity | Legal entity context in multi-entity books. |
+| Branch / site / location | Operating location. |
+| Department | Org-chart unit. |
+| Cost centre | Cost-aggregation unit independent of department. |
+| Project / job | Time-bounded effort with budget. |
+| Grant / fund | Restricted funding source. |
+| Donor restriction | Use restriction tied to a grant. |
+| Product line / SKU / category | Revenue and cost-of-sales decomposition. |
+| Customer / supplier | Where revenue or expense ties to a specific counterparty for management view. |
+| Activity / channel | Sales channel, programme activity. |
+| Currency / book | Transactional currency and reporting book. |
+
+## Required at CoA level
+
+The CoA records per account:
+
+- Dimensions **required** (must be present on every posting).
+- Dimensions **permitted** (optional but allowed).
+- Dimensions **forbidden** (must not appear).
+
+The posting service rejects postings that violate the matrix.
+
+## Capabilities
+
+### Budgets
+
+- Budget versions per entity per period per book.
+- Budget granularity per dimension.
+- Approval workflow: draft → approved → final → locked.
+- Final-version lockdown: only Controller + CFO can unlock; audit-logged.
+
+### Budget vs Actual
+
+- By any combination of dimensions.
+- Variance commentary required where variance exceeds threshold.
+- Drilldown into the variance: report → account → journal → line → source.
+
+### Standard costing and variance analysis
+
+Where stock or manufacturing is in scope:
+
+- Standard cost set per SKU per period.
+- Material price variance, material usage variance, labour rate variance, labour efficiency variance, overhead absorption variance.
+- Variances flow to standard-cost variance accounts in the CoA.
+
+### Allocation rules
+
+- Source pool (the cost / revenue to allocate).
+- Basis (headcount, square meterage, sales, activity-based driver, …).
+- Recipient dimensions (which cost centres / projects receive the allocation).
+- Approval: Controller.
+- Audit trail: every allocation journal links to the allocation rule and the basis driver value at the period.
+
+### Contribution-margin reporting
+
+Per product line, branch, channel, customer segment, or project:
+
+- Revenue
+- Variable costs (cost of sales, variable selling costs)
+- Contribution margin
+- Allocated fixed costs (clearly marked as allocated)
+- Operating profit before central overhead
+- Central overhead allocation (optional)
+
+### Donor / grant reporting
+
+- Restrictions tied to the grant master record.
+- Eligible costs categorised per donor budget.
+- Utilisation report per grant per period: budget vs actual eligible costs vs total spend.
+- Variance approval per donor rules.
+- Audit trail per donor reporting requirement.
+
+## Forbidden patterns
+
+- Free-text tags as dimensions (blocker).
+- Postings to dimension-required accounts without dimensions (blocker).
+- Allocation rules that don't store the basis driver value at the time of allocation (major).
+- Management reports that don't reconcile to the GL (blocker).
+- Variance commentary missing where threshold is exceeded (major).
+- Donor reports without restriction enforcement (blocker).
+
+## Acceptance evidence
+
+- Dimension registry (configuration).
+- Posting-service tests: each account's required / permitted / forbidden matrix enforced.
+- Budget version lifecycle tested.
+- Allocation rule audit-log entries.
+- Management pack reconciliation to GL.
+- Donor pack with restriction enforcement evidence.
+
+## Files
+
+- `SKILL.md`.
+- `references/dimensions-spec.md` — full dimension specification.
+- `references/allocation-rules-pattern.md` — allocation rule shapes.
+- `examples/contribution-margin-by-branch.md` — worked example.
+
+Last reviewed: 2026-05-12. Next review due: 2026-11-12.
+
+## Prerequisites
+
+- Load `references/chwezi/doctrine/accounting-finance-doctrine.md` before applying this skill.
+- Load `governance/finance-accounting-quality-gate.md` when the output is a release, client artefact, SRS, SDS, proposal, business plan, or implementation plan.
+- Use `references/chwezi/doctrine/source-register/` for final statutory, tax, payroll, FX, EFRIS, eTIMS, or authority-template values.
+
+## Inputs
+
+| Artifact | Produced by | Required? | Validation |
+|---|---|---|---|
+| Finance context map | `finance-module-audit` | Required | Entity, framework, jurisdiction, modules, users, and deployment context are named. |
+| Doctrine baseline | Doctrine owner | Required | Doctrine version and reporting framework are stated. |
+| Source-register snapshot | `tax-statutory-source-register-and-country-packs` | Required for final statutory output | Entries are `verified-current` or reviewer-approved `verified-with-caveat`. |
+| Ledger/posting context | `ledger-posting-engine-core` | Required when postings are affected | Posting boundary, CoA mappings, control accounts, dimensions, and period state are known. |
+
+## Outputs
+
+| Artifact | Consumed by | Acceptance evidence |
+|---|---|---|
+| Skill-specific decision record | Implementer, reviewer, quality gate | Scope, assumptions, chosen treatment, rejected alternatives, and caveats are recorded. |
+| Implementation or workflow contract | Software, SRS, SDS, proposal, or business-plan engine | Contract names inputs, outputs, controls, evidence, and failure conditions. |
+| Acceptance evidence | Finance quality gate | Tests, fixtures, examples, source links, reviewer sign-off, or evidence-pack references are present. |
+| Plain-language explanation | Client, owner, manager, operator | Business meaning is stated before technical accounting treatment where client-facing. |
+
+## Decision Rules
+
+- Prefer IFRS for SMEs for typical SME entities unless full IFRS, local law, donor requirements, or client policy requires otherwise.
+- Treat every money-touching workflow as ledger, control, reconciliation, evidence, and reporting scope.
+- Do not finalize statutory values without source-register support and reviewer status.
+- Use business-language output for operators and accountant-language output for ledger, reporting, and audit users.
+- Escalate uncertain framework, tax, or statutory interpretations to the required reviewer role instead of presenting them as final.
+
+## Acceptance Evidence
+
+- Inputs and outputs above are present or explicitly marked not applicable.
+- Relevant quality-gate blockers have been checked and no blocker remains unresolved.
+- Examples or fixtures cover at least one happy path and one failure or caveat path for this skill's domain.
+- Reviewer role, review date, and open caveats are recorded for release-grade artefacts.
+
+## Anti-Patterns
+
+- Treating draft planning assumptions as final statutory or accounting facts.
+- Hiding tax, payroll, FX, or authority-template caveats in prose instead of source-register state.
+- Producing technically correct accounting output without a plain-language layer for non-accountant users.
+- Closing a remediation or implementation item without observable evidence.
+
+## Required References
+
+- `references/chwezi/doctrine/accounting-finance-doctrine.md`.
+- `governance/finance-accounting-quality-gate.md`.
+- `docs/reference-manifest.md` for declared reference states.
+- Domain-specific references listed earlier in this skill.
+
+## Examples
+
+- Include at least one normal workflow example for this skill's domain.
+- Include at least one exception, rejection, reversal, stale-source, or reviewer-caveat example where the domain can fail.
+
+## Review Metadata
+
+Last reviewed: 2026-05-15. Next review due: 2026-11-15.

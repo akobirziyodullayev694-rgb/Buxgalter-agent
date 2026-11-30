@@ -1,43 +1,53 @@
-# Buxgalter AI agent (IFRS)
+# Buxgalter AI agent (IFRS) — har qanday biznes uchun
 
-IFRS bo'yicha ishlaydigan buxgalter AI agent uchun Claude skillari va sub-agentlar to'plami.
-Claude Code, Claude (Cowork) va `SKILL.md` formatini qo'llaydigan boshqa agentlarda ishlaydi.
+IFRS bo'yicha ishlaydigan universal buxgalter AI agent: 109 ta skill, 3 ta agent.
+Yakka tadbirkordan kompaniyalar guruhigacha, savdodan ishlab chiqarishgacha — istalgan tarmoq uchun.
+Claude Code, Claude va `SKILL.md` formatini qo'llaydigan boshqa agentlarda ishlaydi.
 
-## Imkoniyatlar
-- **Provodkalar** — jurnal yozuvlari, hisoblangan xarajatlar (accruals), oldindan to'lovlar
-- **Solishtirish** — bank, bosh kitob (GL) ↔ yordamchi kitob, farqlarning sababini topish
-- **Oy yopilishi** — yopish ro'yxati, roll-forward jadvallari, farqlar tahlili va izohlari
-- **Moliyaviy hisobotlar** — foyda-zarar, moliyaviy holat, pul oqimlari (IAS 1 / IFRS 18, IAS 7)
-- **Audit va ichki nazorat** — nazorat testlari, tanlov, Excel modellarni tekshirish
-- **Excel** — chalkash ma'lumotni tozalash va tayyor Excel hisobot yaratish
+## Nimalarni qiladi
+| Soha | Imkoniyatlar |
+|---|---|
+| Kundalik hisob | Hisob-faktura, chek, bank ko'chirmasidan provodka; hisoblar rejasi; kassa; hisobdor shaxslar |
+| Debitor / kreditor | Qarzdorlik, ECL (IFRS 9), mol yetkazib beruvchilar, g'aznachilik, valyuta |
+| Solishtirish | Bank, GL ↔ yordamchi kitob, kompaniyalararo |
+| Ish haqi | Oylik hisoblash, JShDS, ijtimoiy soliq, ta'til zaxirasi (IAS 19) |
+| TMZ va tannarx | FIFO / o'rtacha, NRV, tannarx usullari, mahsulot rentabelligi |
+| Aktivlar | Asosiy vositalar, nomoddiy aktivlar, ijara (IFRS 16), qadrsizlanish |
+| Daromad | IFRS 15, qurilish va loyiha shartnomalari |
+| Soliq | O'zbekiston soliq paketi (QQS, foyda, aylanma, JShDS, ijtimoiy), kechiktirilgan soliq, BHMS 21 moslik |
+| Yopish | Oy / yil yopilishi, hisoblangan xarajatlar, roll-forward, konsolidatsiya |
+| Hisobotlar | Moliyaviy hisobotlar va izohlar, IFRS 18, going concern, tahlil |
+| Boshqaruv hisobi | Byudjet, farqlar tahlili, ssenariylar, baholash |
+| Audit va nazorat | Audit tayyorgarligi, ichki nazorat, firibgarlikni aniqlash |
+| Tarmoqlar | Chakana, restoran/mehmonxona, klinika, ta'lim, qishloq xo'jaligi, ko'chmas mulk, qurilish, IT/SaaS, e-tijorat, logistika, import-eksport, ishlab chiqarish, fintex, NNT |
 
 ## Tuzilma
 ```
-CLAUDE.md                 # agent ko'rsatmalari (IFRS, til, cheklovlar)
-references/ifrs-mapping.md# US GAAP → IFRS moslik jadvali
-.claude/agents/           # buxgalter, month-end-closer, gl-reconciler
-.claude/skills/           # 16 ta skill
+CLAUDE.md                      # agent qoidalari va skill katalogi
+references/ifrs-mapping.md     # US GAAP → IFRS moslik
+references/chwezi/doctrine/    # buxgalteriya doktrinasi (chwezi skillari uchun)
+.claude/agents/                # buxgalter, month-end-closer, gl-reconciler
+.claude/skills/                # 109 ta skill
 ```
 
 ## O'rnatish
-**Claude Code:** repozitoriyni klonlang va papkada `claude` ni ishga tushiring — skillar va agentlar avtomatik yuklanadi.
-
 ```bash
 git clone https://github.com/<user>/buxgalter-agent.git
 cd buxgalter-agent && claude
 ```
-
-**Barcha loyihalar uchun:** `.claude/skills/*` ni `~/.claude/skills/` ga nusxalang.
+Barcha loyihalarda ishlatish uchun: `cp -r .claude/skills/* ~/.claude/skills/`
 
 ## Manbalar va litsenziya
-Skillar quyidagi ochiq manbalardan olingan va IFRS ga moslashtirilgan (batafsil: `NOTICE`):
-
-| Manba | Skillar | Litsenziya |
+| Manba | Nima olindi | Litsenziya |
 |---|---|---|
-| [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (finance) | journal-entry, journal-entry-prep, reconciliation, close-management, financial-statements, variance-analysis, audit-support | Apache-2.0 |
-| [anthropics/financial-services](https://github.com/anthropics/financial-services) | gl-recon, break-trace, accrual-schedule, roll-forward, variance-commentary, audit-xls, xlsx-author, clean-data-xls; month-end-closer va gl-reconciler agentlari | Apache-2.0 |
+| [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Finance plugin: 7 skill | Apache-2.0 |
+| [anthropics/financial-services](https://github.com/anthropics/financial-services) | 8 skill, 2 agent | Apache-2.0 |
 | [personamanagmentlayer/pcl](https://github.com/personamanagmentlayer/pcl) | accountant-expert | Apache-2.0 |
+| [GAJETOso/financeskills](https://github.com/gajetoso/financeskills) | 27 skill (kalkulyator skriptlari va testlar bilan) | MIT |
+| [peterbamuhigire/chwezi-accounting-doctrine](https://github.com/peterbamuhigire/chwezi-accounting-doctrine) | 61 skill + doktrina | MIT |
+| [ramyatrouny/ifrs-skill](https://github.com/ramyatrouny/ifrs-skill) | ifrs (40 ta standart) | MIT |
+| Ushbu loyiha | industry-playbooks, uzbekistan-tax-pack, payroll-accounting, source-document-bookkeeping, buxgalter agenti | Apache-2.0 |
 
-Bu loyiha Apache License 2.0 ostida tarqatiladi (`LICENSE`).
+Batafsil: `NOTICE`. Ushbu loyiha Apache License 2.0 ostida (`LICENSE`); MIT matnlari `licenses/` papkasida.
 
-> ⚠️ Agent faqat qoralama tayyorlaydi. Provodkalar va hisobotlarni malakali buxgalter tasdiqlashi kerak.
+> ⚠️ Agent faqat qoralama tayyorlaydi. Provodka, soliq hisoboti va to'lovlarni malakali buxgalter tasdiqlashi shart. Soliq stavkalari `uzbekistan-tax-pack/references/rates.md` da sana bilan ko'rsatilgan — har yili yangilang.
