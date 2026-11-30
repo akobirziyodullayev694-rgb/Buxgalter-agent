@@ -1,0 +1,28 @@
+Buxgalter AI agent
+Copyright 2026 akobirziyodullayev694-rgb
+
+This product includes software and documentation from the following projects,
+licensed under the Apache License, Version 2.0:
+
+1. anthropics/knowledge-work-plugins (finance plugin), commit 0f94653
+   https://github.com/anthropics/knowledge-work-plugins
+   Skills: journal-entry, journal-entry-prep, reconciliation, close-management,
+   financial-statements, variance-analysis, audit-support
+
+2. anthropics/financial-services, commit 18162e3
+   https://github.com/anthropics/financial-services
+   Skills: gl-recon, break-trace, accrual-schedule, roll-forward,
+   variance-commentary, audit-xls, xlsx-author, clean-data-xls
+   Agents: month-end-closer, gl-reconciler
+
+3. personamanagmentlayer/pcl, commit 79ccaa9
+   https://github.com/personamanagmentlayer/pcl
+   Skill: accountant-expert
+
+Modifications made in this repository:
+- financial-statements/SKILL.md: US GAAP (ASC) presentation references replaced
+  with IFRS equivalents (IAS 1 / IFRS 18, IAS 7, IFRS 9, IFRS 15, IFRS 16, IAS 16, IAS 36).
+- journal-entry-prep/SKILL.md: ASC 606 reference replaced with IFRS 15.
+- audit-support/SKILL.md: added note applying SOX methodology as ICFR testing
+  under ISA 315/330 for non-US IFRS reporters.
+- Added CLAUDE.md, references/ifrs-mapping.md and the buxgalter agent.
