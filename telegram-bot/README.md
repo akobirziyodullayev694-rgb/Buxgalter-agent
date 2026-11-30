@@ -67,6 +67,8 @@ Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va m
 | Buyruq | Vazifasi |
 |---|---|
 | `/start` | Salomlashish va imkoniyatlar |
+| `/report` | Oylik hisobot (Excel): foyda-zarar, pul oqimi, soliqlar, qarzdorlar, ogohlantirishlar. Davr ko'rsatish mumkin: `/report noyabr 2026` |
+| `/profile` | Biznes profili: agent biznesingizni bir marta so'rab, eslab qoladi |
 | `/new` | Yangi suhbat (fayllar saqlanadi) |
 | `/files` | Yuklangan fayllar va hisobotlar ro'yxati |
 | `/lang` | Tilni tanlash: o'zbek / rus / ingliz |

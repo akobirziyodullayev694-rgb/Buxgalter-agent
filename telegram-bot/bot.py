@@ -60,6 +60,11 @@ You are answering through a Telegram bot.
   счёт-фактура; uz: provodka, QQS, hisob-faktura; en: journal entry, VAT, IFRS).
 - Name Excel files and sheet/column headers in the same language as your reply.
 
+### Business profile
+- The client's business profile is `{profile}`. Read it first if it exists. If it does not
+  exist and the request is substantive, ask at most 5 short questions and save the answers
+  there (see "Target clients" in CLAUDE.md). Keep it updated.
+
 ### Files and format
 - The user's uploaded files are in `{inbox}`.
 - Save every report or file you create for the user into `{outbox}` (Excel .xlsx
@@ -161,7 +166,8 @@ async def run_agent(chat_id: int, prompt: str, lang: str) -> tuple[str, list[Pat
     before = {p: p.stat().st_mtime for p in outbox.iterdir()}
     session_id = load_sessions().get(str(chat_id))
     rules = TELEGRAM_RULES.format(
-        inbox=inbox, outbox=outbox, workdir=workdir, lang_full=LANG_FULL[lang]
+        inbox=inbox, outbox=outbox, workdir=workdir, lang_full=LANG_FULL[lang],
+        profile=workdir / "profile.md",
     )
 
     def make_options(resume: str | None) -> ClaudeAgentOptions:
@@ -290,6 +296,31 @@ async def cmd_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(t("id", user_lang(update), id=update.effective_user.id))
 
 
+async def cmd_profile(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        return
+    workdir, _, _ = chat_dirs(update.effective_chat.id)
+    profile = workdir / "profile.md"
+    if profile.exists():
+        prompt = (f"Show the user their saved business profile from {profile} in short form "
+                  "and ask whether anything needs to change.")
+    else:
+        prompt = ("Start the business profile interview: ask the key questions (legal form, "
+                  "activity/industry, tax regime, number of employees, accounting software and "
+                  f"banks) in one short message. Save the answers later to {profile}.")
+    await handle_request(update, context, prompt)
+
+
+async def cmd_report(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        return
+    period = " ".join(context.args) if context.args else "the last full month"
+    prompt = (f"Prepare the monthly owner report (SMB pack from CLAUDE.md) for {period}, "
+              "using the files in the inbox and the business profile. If key data is missing, "
+              "list exactly which files you need (e.g. bank statement, sales export) instead of guessing.")
+    await handle_request(update, context, prompt)
+
+
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not allowed(update):
         await update.message.reply_text(t("no_access_short", user_lang(update)))
@@ -379,6 +410,8 @@ def main() -> None:
     app.add_handler(CommandHandler("new", cmd_new))
     app.add_handler(CommandHandler("files", cmd_files))
     app.add_handler(CommandHandler("lang", cmd_lang))
+    app.add_handler(CommandHandler("profile", cmd_profile))
+    app.add_handler(CommandHandler("report", cmd_report))
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(CallbackQueryHandler(on_lang_button, pattern=r"^lang:"))
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO | filters.VIDEO_NOTE, on_voice))
