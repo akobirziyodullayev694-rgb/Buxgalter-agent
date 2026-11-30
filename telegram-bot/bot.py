@@ -1,8 +1,8 @@
-"""Buxgalter AI agent — Telegram bot.
+"""Buxgalter AI agent — Telegram bot (Uzbek / Russian / English).
 
-Users send text, Excel/CSV/PDF files or photos; the bot runs the Buxgalter agent
-(Claude Agent SDK, with this repository's CLAUDE.md and .claude/skills loaded) and
-replies with the answer plus any report files the agent produced.
+Users send text, voice, Excel/CSV/PDF files or photos; the bot runs the Buxgalter
+agent (Claude Agent SDK, with this repository's CLAUDE.md and .claude/skills loaded)
+and replies with the answer plus any report files the agent produced.
 """
 
 from __future__ import annotations
@@ -17,10 +17,12 @@ from pathlib import Path
 
 import stt
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
-from telegram import Update
+from i18n import COMMANDS, LANG_FULL, LANG_NAMES, LANGS, from_telegram, t
+from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ChatAction
 from telegram.ext import (
     Application,
+    CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
     MessageHandler,
@@ -39,6 +41,7 @@ MAX_BUDGET_USD = float(os.environ.get("MAX_BUDGET_USD", "2.0"))  # per request
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "40"))
 MAX_FILE_MB = 20  # Telegram bot API download limit
 SESSIONS_FILE = WORK_ROOT / "sessions.json"
+LANGS_FILE = WORK_ROOT / "langs.json"
 TG_LIMIT = 4000
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
@@ -47,6 +50,17 @@ log = logging.getLogger("buxgalter-bot")
 TELEGRAM_RULES = """
 ## Telegram mode
 You are answering through a Telegram bot.
+
+### Language
+- You are fluent in Uzbek, Russian and English. **Reply in the language of the user's
+  latest message.** If the message mixes languages or is unclear (e.g. only numbers or
+  a file), reply in {lang_full}.
+- Uzbek: use Latin script by default; if the user writes in Uzbek Cyrillic, reply in Cyrillic.
+- Use the standard accounting terms of that language (e.g. ru: проводка, НДС, МСФО,
+  счёт-фактура; uz: provodka, QQS, hisob-faktura; en: journal entry, VAT, IFRS).
+- Name Excel files and sheet/column headers in the same language as your reply.
+
+### Files and format
 - The user's uploaded files are in `{inbox}`.
 - Save every report or file you create for the user into `{outbox}` (Excel .xlsx
   preferred for tables). The bot sends everything in that folder back automatically.
@@ -60,22 +74,43 @@ You are answering through a Telegram bot.
 _locks: dict[int, asyncio.Lock] = {}
 
 
-# ---------------------------------------------------------------- helpers
-def load_sessions() -> dict[str, str]:
+# ---------------------------------------------------------------- storage helpers
+def _load(path: Path) -> dict[str, str]:
     try:
-        return json.loads(SESSIONS_FILE.read_text())
+        return json.loads(path.read_text())
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
-def save_session(chat_id: int, session_id: str | None) -> None:
-    data = load_sessions()
-    if session_id:
-        data[str(chat_id)] = session_id
+def _store(path: Path, key: int, value: str | None) -> None:
+    data = _load(path)
+    if value:
+        data[str(key)] = value
     else:
-        data.pop(str(chat_id), None)
-    SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SESSIONS_FILE.write_text(json.dumps(data))
+        data.pop(str(key), None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+
+
+def load_sessions() -> dict[str, str]:
+    return _load(SESSIONS_FILE)
+
+
+def save_session(chat_id: int, session_id: str | None) -> None:
+    _store(SESSIONS_FILE, chat_id, session_id)
+
+
+def user_lang(update: Update) -> str:
+    """Saved choice, else the user's Telegram app language, else Uzbek."""
+    user = update.effective_user
+    if not user:
+        return from_telegram(None)
+    saved = _load(LANGS_FILE).get(str(user.id))
+    return saved if saved in LANGS else from_telegram(user.language_code)
+
+
+def set_user_lang(user_id: int, lang: str) -> None:
+    _store(LANGS_FILE, user_id, lang)
 
 
 def chat_dirs(chat_id: int) -> tuple[Path, Path, Path]:
@@ -121,21 +156,20 @@ async def keep_typing(bot, chat_id: int, stop: asyncio.Event) -> None:
 
 
 # ---------------------------------------------------------------- agent call
-async def run_agent(chat_id: int, prompt: str) -> tuple[str, list[Path]]:
+async def run_agent(chat_id: int, prompt: str, lang: str) -> tuple[str, list[Path]]:
     workdir, inbox, outbox = chat_dirs(chat_id)
     before = {p: p.stat().st_mtime for p in outbox.iterdir()}
     session_id = load_sessions().get(str(chat_id))
+    rules = TELEGRAM_RULES.format(
+        inbox=inbox, outbox=outbox, workdir=workdir, lang_full=LANG_FULL[lang]
+    )
 
     def make_options(resume: str | None) -> ClaudeAgentOptions:
         return ClaudeAgentOptions(
             cwd=str(AGENT_DIR),
             setting_sources=["project"],  # loads CLAUDE.md and .claude/agents
             skills="all",  # all skills in .claude/skills
-            system_prompt={
-                "type": "preset",
-                "preset": "claude_code",
-                "append": TELEGRAM_RULES.format(inbox=inbox, outbox=outbox, workdir=workdir),
-            },
+            system_prompt={"type": "preset", "preset": "claude_code", "append": rules},
             allowed_tools=["Read", "Write", "Edit", "Glob", "Grep", "Bash", "Task"],
             disallowed_tools=["WebFetch", "WebSearch"],
             permission_mode="acceptEdits",
@@ -162,16 +196,16 @@ async def run_agent(chat_id: int, prompt: str) -> tuple[str, list[Path]]:
         result = await ask(None)
 
     if result is None:
-        return "Agent javob qaytarmadi. Qayta urinib ko'ring.", []
+        return t("no_answer", lang), []
     save_session(chat_id, result.session_id)
     log.info(
-        "chat=%s turns=%s cost=$%.4f error=%s",
-        chat_id, result.num_turns, result.total_cost_usd or 0, result.is_error,
+        "chat=%s lang=%s turns=%s cost=$%.4f error=%s",
+        chat_id, lang, result.num_turns, result.total_cost_usd or 0, result.is_error,
     )
 
     text = result.result or ""
     if result.is_error and not text:
-        text = f"Xatolik: {result.subtype}. /new bilan yangi suhbat boshlab ko'ring."
+        text = t("error", lang, err=result.subtype)
     new_files = [
         p for p in outbox.iterdir()
         if p.is_file() and (p not in before or p.stat().st_mtime > before[p])
@@ -181,22 +215,23 @@ async def run_agent(chat_id: int, prompt: str) -> tuple[str, list[Path]]:
 
 async def handle_request(update: Update, context: ContextTypes.DEFAULT_TYPE, prompt: str) -> None:
     chat_id = update.effective_chat.id
+    lang = user_lang(update)
     lock = _locks.setdefault(chat_id, asyncio.Lock())
     if lock.locked():
-        await update.message.reply_text("⏳ Oldingi so'rov hali ishlanmoqda, biroz kuting.")
+        await update.message.reply_text(t("busy", lang))
         return
     async with lock:
         stop = asyncio.Event()
         typing = asyncio.create_task(keep_typing(context.bot, chat_id, stop))
         try:
-            text, files = await run_agent(chat_id, prompt)
+            text, files = await run_agent(chat_id, prompt, lang)
         except Exception as exc:  # noqa: BLE001
             log.exception("agent failed")
-            text, files = f"Xatolik yuz berdi: {type(exc).__name__}. Qayta urinib ko'ring.", []
+            text, files = t("error", lang, err=type(exc).__name__), []
         finally:
             stop.set()
             await typing
-    for part in split_text(text) or ["✅ Tayyor."]:
+    for part in split_text(text) or [t("done", lang)]:
         await update.message.reply_text(part)
     for path in files:
         with path.open("rb") as fh:
@@ -204,57 +239,68 @@ async def handle_request(update: Update, context: ContextTypes.DEFAULT_TYPE, pro
 
 
 # ---------------------------------------------------------------- handlers
-async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    user = update.effective_user
-    if not allowed(update):
-        await update.message.reply_text(
-            f"Sizda ruxsat yo'q. ID raqamingiz: {user.id}\n"
-            "Uni bot egasiga yuboring — ALLOWED_USER_IDS ro'yxatiga qo'shadi."
-        )
-        return
-    await update.message.reply_text(
-        "Assalomu alaykum! Men Buxgalter AI agentman (IFRS + O'zbekiston soliqlari).\n\n"
-        "Nima qila olaman:\n"
-        "• Bank ko'chirmasi, hisob-faktura, Excel yuborsangiz — provodka va hisobot\n"
-        "• Ish haqi, QQS, foyda solig'i hisoblash\n"
-        "• Oy yopilishi, moliyaviy hisobotlar, solishtirish\n"
-        "• IFRS va buxgalteriya savollari\n\n"
-        "Fayl yuboring, savol yozing yoki 🎤 ovozli xabar yuboring. "
-        "Fayl bilan birga izoh (caption) ham yozishingiz mumkin.\n\n"
-        "Buyruqlar:\n/new — yangi suhbat\n/files — yuklangan fayllar\n/id — ID raqamingiz"
+def lang_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton(LANG_NAMES[code], callback_data=f"lang:{code}") for code in LANGS]]
     )
+
+
+async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(update)
+    if not allowed(update):
+        await update.message.reply_text(t("no_access", lang, id=update.effective_user.id))
+        return
+    await update.message.reply_text(t("start", lang), reply_markup=lang_keyboard())
+
+
+async def cmd_lang(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        return
+    await update.message.reply_text(t("choose_lang", user_lang(update)), reply_markup=lang_keyboard())
+
+
+async def on_lang_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    q = update.callback_query
+    code = (q.data or "").removeprefix("lang:")
+    if not allowed(update) or code not in LANGS:
+        await q.answer()
+        return
+    set_user_lang(update.effective_user.id, code)
+    await q.answer(LANG_NAMES[code])
+    await q.message.reply_text(t("lang_set", code))
 
 
 async def cmd_new(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not allowed(update):
         return
     save_session(update.effective_chat.id, None)
-    await update.message.reply_text("🆕 Yangi suhbat boshlandi. Yuklangan fayllar saqlanib qoldi.")
+    await update.message.reply_text(t("new", user_lang(update)))
 
 
 async def cmd_files(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not allowed(update):
         return
     _, inbox, outbox = chat_dirs(update.effective_chat.id)
-    ins = "\n".join(f"• {p.name}" for p in sorted(inbox.iterdir())) or "—"
-    outs = "\n".join(f"• {p.name}" for p in sorted(outbox.iterdir())) or "—"
-    await update.message.reply_text(f"📥 Yuklangan:\n{ins}\n\n📤 Hisobotlar:\n{outs}")
+    ins = "\n".join(f"• {p.name}" for p in sorted(inbox.iterdir()) if p.is_file()) or "—"
+    outs = "\n".join(f"• {p.name}" for p in sorted(outbox.iterdir()) if p.is_file()) or "—"
+    await update.message.reply_text(t("files", user_lang(update), ins=ins, outs=outs))
 
 
 async def cmd_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(f"Sizning Telegram ID: {update.effective_user.id}")
+    await update.message.reply_text(t("id", user_lang(update), id=update.effective_user.id))
 
 
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not allowed(update):
-        await update.message.reply_text("Ruxsat yo'q. /start bosing.")
+        await update.message.reply_text(t("no_access_short", user_lang(update)))
         return
     await handle_request(update, context, update.message.text)
 
 
 async def on_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(update)
     if not allowed(update):
-        await update.message.reply_text("Ruxsat yo'q. /start bosing.")
+        await update.message.reply_text(t("no_access_short", lang))
         return
     msg = update.message
     _, inbox, _ = chat_dirs(update.effective_chat.id)
@@ -264,35 +310,33 @@ async def on_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         tg_file = msg.photo[-1]
         name, size = f"photo_{int(time.time())}.jpg", tg_file.file_size
     if size and size > MAX_FILE_MB * 1024 * 1024:
-        await msg.reply_text(f"Fayl juda katta (>{MAX_FILE_MB} MB).")
+        await msg.reply_text(t("too_big", lang, mb=MAX_FILE_MB))
         return
     path = inbox / safe_name(name)
     file = await tg_file.get_file()
     await file.download_to_drive(custom_path=path)
     caption = (msg.caption or "").strip()
     prompt = (
-        f"Foydalanuvchi yangi fayl yubordi: {path}\n"
-        + (f"Izoh: {caption}" if caption else
-           "Izoh yo'q: faylni o'qing, nima ekanini aniqlang va buxgalter sifatida ishlang "
-           "(provodka, tahlil yoki hisobot). Noaniq bo'lsa, qisqa savol bering.")
+        f"The user sent a new file: {path}\n"
+        + (f"User's note: {caption}" if caption else
+           "No note: read the file, identify what it is and act as the accountant "
+           "(journal entries, analysis or report). If unclear, ask one short question.")
     )
     await handle_request(update, context, prompt)
 
 
 async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(update)
     if not allowed(update):
-        await update.message.reply_text("Ruxsat yo'q. /start bosing.")
+        await update.message.reply_text(t("no_access_short", lang))
         return
     msg = update.message
     if not stt.is_configured():
-        await msg.reply_text(
-            "🎤 Ovozli xabar hali sozlanmagan. Bot egasi .env faylida STT_PROVIDER va "
-            "AISHA_API_KEY (yoki OPENAI_API_KEY) ni ko'rsatishi kerak. Hozircha matn yozing."
-        )
+        await msg.reply_text(t("stt_off", lang))
         return
     media = msg.voice or msg.audio or msg.video_note
     if media.file_size and media.file_size > MAX_FILE_MB * 1024 * 1024:
-        await msg.reply_text(f"Audio juda katta (>{MAX_FILE_MB} MB).")
+        await msg.reply_text(t("too_big", lang, mb=MAX_FILE_MB))
         return
     _, inbox, _ = chat_dirs(update.effective_chat.id)
     voice_dir = inbox / "voice"
@@ -302,30 +346,41 @@ async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await (await media.get_file()).download_to_drive(custom_path=path)
     await context.bot.send_chat_action(update.effective_chat.id, ChatAction.TYPING)
     try:
-        text = await stt.transcribe(path)
+        text = await stt.transcribe(path, lang)
     except Exception as exc:  # noqa: BLE001
         log.warning("STT failed: %s", exc)
-        await msg.reply_text(f"🎤 Ovozni matnga aylantirib bo'lmadi ({exc}). Matn bilan yozib ko'ring.")
+        await msg.reply_text(t("stt_fail", lang, err=exc))
         return
     finally:
         path.unlink(missing_ok=True)  # don't keep voice recordings
-    await msg.reply_text(f"🎤 Tushundim: «{text}»")
+    await msg.reply_text(t("heard", lang, text=text))
     await handle_request(
         update, context,
-        "Foydalanuvchi ovozli xabar yubordi (avtomatik transkripsiya, kichik xatolar bo'lishi mumkin; "
-        f"raqam yoki nom noaniq bo'lsa, aniqlashtiring):\n{text}",
+        "The user sent a voice message (automatic transcription, may contain small errors; "
+        f"if a number or name looks wrong, ask to confirm):\n{text}",
     )
+
+
+async def post_init(app: Application) -> None:
+    """Show the command menu in the user's Telegram app language."""
+    for code, cmds in COMMANDS.items():
+        await app.bot.set_my_commands([BotCommand(c, d) for c, d in cmds], language_code=code)
+    await app.bot.set_my_commands([BotCommand(c, d) for c, d in COMMANDS["uz"]])  # default
 
 
 def main() -> None:
     if not ALLOWED_USER_IDS:
         log.warning("ALLOWED_USER_IDS is empty: nobody can use the bot. Send /id to the bot to get your ID.")
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
-    app = Application.builder().token(BOT_TOKEN).concurrent_updates(True).build()
+    app = (
+        Application.builder().token(BOT_TOKEN).concurrent_updates(True).post_init(post_init).build()
+    )
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("new", cmd_new))
     app.add_handler(CommandHandler("files", cmd_files))
+    app.add_handler(CommandHandler("lang", cmd_lang))
     app.add_handler(CommandHandler("id", cmd_id))
+    app.add_handler(CallbackQueryHandler(on_lang_button, pattern=r"^lang:"))
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO | filters.VIDEO_NOTE, on_voice))
     app.add_handler(MessageHandler(filters.Document.ALL | filters.PHOTO, on_file))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))

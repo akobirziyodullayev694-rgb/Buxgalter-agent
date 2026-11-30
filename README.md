@@ -1,6 +1,7 @@
 # Buxgalter AI agent (IFRS) — har qanday biznes uchun
 
 IFRS bo'yicha ishlaydigan universal buxgalter AI agent: 109 ta skill, 3 ta agent.
+Uch tilda ishlaydi: **o'zbek, rus, ingliz** (matn va ovoz).
 Yakka tadbirkordan kompaniyalar guruhigacha, savdodan ishlab chiqarishgacha — istalgan tarmoq uchun.
 Claude Code, Claude va `SKILL.md` formatini qo'llaydigan boshqa agentlarda ishlaydi.
 

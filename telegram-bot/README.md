@@ -41,6 +41,14 @@ export $(grep -v '^#' telegram-bot/.env | xargs)
 python telegram-bot/bot.py
 ```
 
+## 🌐 Uch til: o'zbek, rus, ingliz
+- **Agent** qaysi tilda yozsangiz yoki gapirsangiz, o'sha tilda javob beradi va o'sha
+  tilning buxgalteriya atamalarini ishlatadi (provodka / проводка / journal entry).
+  Excel hisobot ham shu tilda bo'ladi.
+- **Bot menyusi va xabarlari** — Telegram ilovangiz tiliga qarab avtomatik tanlanadi.
+- `/lang` — tilni qo'lda tanlash (🇺🇿 / 🇷🇺 / 🇬🇧 tugmalari). Tanlov ovozni tanishda ham ishlatiladi.
+- O'zbek tilida lotin yozuvi standart; kirillcha yozsangiz, kirillchada javob beradi.
+
 ## 🎤 Ovozli xabarlar
 Botga ovozli xabar (yoki audio fayl, dumaloq video) yuborsangiz, u avval ovozni matnga
 aylantiradi, "🎤 Tushundim: «…»" deb ko'rsatadi va keyin agent sifatida javob beradi.
@@ -61,6 +69,7 @@ Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va m
 | `/start` | Salomlashish va imkoniyatlar |
 | `/new` | Yangi suhbat (fayllar saqlanadi) |
 | `/files` | Yuklangan fayllar va hisobotlar ro'yxati |
+| `/lang` | Tilni tanlash: o'zbek / rus / ingliz |
 | `/id` | Telegram ID raqamingiz |
 
 ## Misollar
@@ -69,6 +78,8 @@ Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va m
 - 📎 `oborot.xlsx` + izoh: *"IFRS bo'yicha foyda-zarar hisobotini tuz"*
 - *"QQS to'lovchiga o'tsam qancha soliq to'layman? Aylanma 3 mlrd"*
 - 🎤 *"Bugun Anvarga 5 million naqd avans berdim, provodkasini qil"*
+- *"Сделай акт сверки с поставщиком по приложенной выписке"*
+- *"Prepare an IFRS cash flow statement from this trial balance"*
 
 ## Xarajat va xavfsizlik
 - Har bir so'rov Anthropic API orqali to'lanadi. `MAX_BUDGET_USD` bitta so'rov uchun
