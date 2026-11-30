@@ -1,0 +1,4 @@
+.git
+workspace
+telegram-bot/.env
+**/__pycache__

@@ -1,0 +1,12 @@
+services:
+  buxgalter-bot:
+    build:
+      context: .
+      dockerfile: telegram-bot/Dockerfile
+    env_file: telegram-bot/.env
+    volumes:
+      - workspace:/app/workspace   # uploaded files, reports, sessions
+    restart: unless-stopped
+
+volumes:
+  workspace:

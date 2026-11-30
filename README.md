@@ -37,6 +37,10 @@ cd buxgalter-agent && claude
 ```
 Barcha loyihalarda ishlatish uchun: `cp -r .claude/skills/* ~/.claude/skills/`
 
+## Telegram bot
+Agentni Telegram orqali ishlatish mumkin: fayl yuborasiz — Excel hisobot qaytadi.
+Sozlash: [`telegram-bot/README.md`](telegram-bot/README.md) (Docker bilan 3 ta buyruq).
+
 ## Manbalar va litsenziya
 | Manba | Nima olindi | Litsenziya |
 |---|---|---|
