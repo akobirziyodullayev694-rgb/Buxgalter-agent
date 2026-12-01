@@ -56,6 +56,9 @@ TG_LIMIT = 4000
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
 log = logging.getLogger("buxgalter-bot")
+# httpx logs every request URL, and Telegram URLs contain the bot token.
+for _name in ("httpx", "httpcore", "telegram.ext.Application"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 TELEGRAM_RULES = """
 ## Telegram mode
