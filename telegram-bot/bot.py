@@ -17,6 +17,7 @@ from datetime import time as dtime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import envload  # noqa: F401  (must be first: loads .env)
 import callme
 import stt
 import tts

@@ -15,6 +15,20 @@ Telegram  →  bot.py  →  Claude Agent SDK  →  CLAUDE.md + 109 skill
 - Suhbat davom etadi (agent oldingi xabarlarni eslaydi). `/new` — yangi suhbat.
 - Faqat `ALLOWED_USER_IDS` dagi foydalanuvchilar ishlata oladi.
 
+## 💻 Kompyuterda sinab ko'rish (eng oson yo'l)
+**Windows:**
+1. [Python](https://www.python.org/downloads/) o'rnating — o'rnatishda **"Add python.exe to PATH"** belgisini qo'ying.
+2. [Git for Windows](https://git-scm.com/download/win) o'rnating (agent uchun kerak).
+3. GitHub'dan loyihani yuklab oling: **Code → Download ZIP**, keyin ZIP'ni oching (Extract All).
+4. `telegram-bot` papkasidagi **`start-windows.bat`** ni ikki marta bosing.
+   - Birinchi marta Bloknot ochiladi: token, API kalit va ID'ni yozib, saqlang.
+   - Yana ikki marta bosing — bot ishga tushadi (birinchi safar 2–5 daqiqa o'rnatadi).
+5. Telegram'da botingizga `/start` yozing.
+
+**Mac:** `start-mac.command` ni ikki marta bosing (birinchi safar: o'ng tugma → Open).
+
+⚠️ Kompyuter o'chsa yoki uxlasa, bot ham to'xtaydi. Doimiy ishlashi uchun keyin serverga ko'chiramiz (pastda).
+
 ## 1. Kerakli narsalar
 1. **Bot token** — Telegram'da [@BotFather](https://t.me/BotFather) → `/newbot` → tokenni nusxalang.
 2. **Anthropic API kaliti** — https://console.anthropic.com → API Keys (to'lov kartasi ulangan bo'lishi kerak).
