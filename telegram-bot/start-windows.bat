@@ -50,6 +50,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem Avval ochiq qolgan eski bot nusxalarini to'xtatamiz (Telegram bitta nusxaga ruxsat beradi)
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like '*bot.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+timeout /t 2 /nobreak >nul
+
 echo.
 echo [OK] Bot ishga tushdi. Telegram'da botingizga /start yozing.
 echo      To'xtatish: shu oynani yoping. Kompyuter o'chsa, bot ham to'xtaydi.
