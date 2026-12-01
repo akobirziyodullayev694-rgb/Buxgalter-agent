@@ -18,7 +18,7 @@ T: dict[str, dict[str, str]] = {
             "• Oy yopilishi, moliyaviy hisobotlar, solishtirish\n"
             "• IFRS va buxgalteriya savollari\n\n"
             "Fayl yuboring, savol yozing yoki 🎤 ovozli xabar yuboring — o'zbek, rus yoki ingliz tilida.\n\n"
-            "Buyruqlar:\n/report — oylik hisobot\n/profile — biznes profili\n/new — yangi suhbat\n/files — fayllar\n/lang — til\n/id — ID raqamingiz"
+            "Buyruqlar:\n/report — oylik hisobot\n/daily — har kuni 21:00 da hisobot\n/profile — biznes profili\n/new — yangi suhbat\n/files — fayllar\n/lang — til\n/id — ID raqamingiz"
         ),
         "ru": (
             "Здравствуйте! Я — AI-бухгалтер (МСФО + налоги Узбекистана).\n\n"
@@ -28,7 +28,7 @@ T: dict[str, dict[str, str]] = {
             "• Закрытие месяца, финансовая отчётность, сверки\n"
             "• Вопросы по МСФО и бухучёту\n\n"
             "Отправьте файл, напишите вопрос или 🎤 голосовое — на русском, узбекском или английском.\n\n"
-            "Команды:\n/report — месячный отчёт\n/profile — профиль бизнеса\n/new — новый диалог\n/files — файлы\n/lang — язык\n/id — ваш ID"
+            "Команды:\n/report — месячный отчёт\n/daily — отчёт каждый день в 21:00\n/profile — профиль бизнеса\n/new — новый диалог\n/files — файлы\n/lang — язык\n/id — ваш ID"
         ),
         "en": (
             "Hello! I'm an AI accountant (IFRS + Uzbekistan taxes).\n\n"
@@ -38,7 +38,7 @@ T: dict[str, dict[str, str]] = {
             "• Month-end close, financial statements, reconciliations\n"
             "• IFRS and accounting questions\n\n"
             "Send a file, type a question or send a 🎤 voice message — in English, Uzbek or Russian.\n\n"
-            "Commands:\n/report — monthly report\n/profile — business profile\n/new — new conversation\n/files — files\n/lang — language\n/id — your ID"
+            "Commands:\n/report — monthly report\n/daily — daily report at 21:00\n/profile — business profile\n/new — new conversation\n/files — files\n/lang — language\n/id — your ID"
         ),
     },
     "no_access": {
@@ -104,12 +104,23 @@ T: dict[str, dict[str, str]] = {
         "ru": "✅ Язык: русский. Можете писать на любом из трёх языков — я отвечу на нём же.",
         "en": "✅ Language: English. You can write in any of the three languages — I'll reply in the same one.",
     },
+    "daily_title": {"uz": "🌙 Bugungi hisobot", "ru": "🌙 Отчёт за сегодня", "en": "🌙 Today's report"},
+    "daily_on": {
+        "uz": "✅ Har kuni soat {time} da bugungi savdo hisobotini matn va ovozli xabar qilib yuboraman. O'chirish: /daily off. Hozir ko'rish: /daily now",
+        "ru": "✅ Каждый день в {time} буду присылать отчёт за день текстом и голосом. Выключить: /daily off. Сейчас: /daily now",
+        "en": "✅ Every day at {time} I'll send today's report as text and a voice message. Turn off: /daily off. Now: /daily now",
+    },
+    "daily_off": {
+        "uz": "🔕 Kunlik hisobot o'chirildi. Yoqish: /daily on",
+        "ru": "🔕 Ежедневный отчёт выключен. Включить: /daily on",
+        "en": "🔕 Daily report turned off. Turn on: /daily on",
+    },
 }
 
 COMMANDS = {
-    "uz": [("report", "Oylik hisobot"), ("profile", "Biznes profili"), ("new", "Yangi suhbat"), ("files", "Fayllar va hisobotlar"), ("lang", "Tilni o'zgartirish"), ("id", "ID raqamim")],
-    "ru": [("report", "Месячный отчёт"), ("profile", "Профиль бизнеса"), ("new", "Новый диалог"), ("files", "Файлы и отчёты"), ("lang", "Сменить язык"), ("id", "Мой ID")],
-    "en": [("report", "Monthly report"), ("profile", "Business profile"), ("new", "New conversation"), ("files", "Files and reports"), ("lang", "Change language"), ("id", "My ID")],
+    "uz": [("report", "Oylik hisobot"), ("daily", "Kunlik hisobot 21:00"), ("profile", "Biznes profili"), ("new", "Yangi suhbat"), ("files", "Fayllar va hisobotlar"), ("lang", "Tilni o'zgartirish"), ("id", "ID raqamim")],
+    "ru": [("report", "Месячный отчёт"), ("daily", "Отчёт в 21:00"), ("profile", "Профиль бизнеса"), ("new", "Новый диалог"), ("files", "Файлы и отчёты"), ("lang", "Сменить язык"), ("id", "Мой ID")],
+    "en": [("report", "Monthly report"), ("daily", "Daily report 21:00"), ("profile", "Business profile"), ("new", "New conversation"), ("files", "Files and reports"), ("lang", "Change language"), ("id", "My ID")],
 }
 
 

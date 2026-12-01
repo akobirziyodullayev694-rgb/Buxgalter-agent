@@ -13,9 +13,12 @@ import logging
 import os
 import re
 import time
+from datetime import time as dtime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import stt
+import tts
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 from i18n import COMMANDS, LANG_FULL, LANG_NAMES, LANGS, from_telegram, t
 from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -42,6 +45,9 @@ MAX_TURNS = int(os.environ.get("MAX_TURNS", "40"))
 MAX_FILE_MB = 20  # Telegram bot API download limit
 SESSIONS_FILE = WORK_ROOT / "sessions.json"
 LANGS_FILE = WORK_ROOT / "langs.json"
+DAILY_FILE = WORK_ROOT / "daily.json"  # chat_id -> "on"
+TZ = ZoneInfo(os.environ.get("BOT_TIMEZONE", "Asia/Tashkent"))
+DAILY_TIME = os.environ.get("DAILY_REPORT_TIME", "21:00")  # HH:MM in BOT_TIMEZONE
 TG_LIMIT = 4000
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
@@ -64,6 +70,18 @@ You are answering through a Telegram bot.
 - The client's business profile is `{profile}`. Read it first if it exists. If it does not
   exist and the request is substantive, ask at most 5 short questions and save the answers
   there (see "Target clients" in CLAUDE.md). Keep it updated.
+
+### Business ledger (daftar)
+- Keep the business's records in the Excel file `{ledger}` with sheets Sotuvlar (sales),
+  Xaridlar (purchases), Atirlar/Tovarlar (products and stock) and Xarajatlar (expenses).
+  Create it with openpyxl if it does not exist; name sheets and columns in the user's language.
+- When the user reports a sale, purchase, return or expense (often by voice: "bugun Aliga
+  2 ta Chanel sotdim, 300 mingdan, Click"), append a row with today's date unless they say
+  another, then confirm in one short line (what was recorded and the day's running total).
+  If a key figure (quantity, price, product) is missing or unclear, ask before recording.
+- Product names must match existing ones: if a name is close to an existing product, ask
+  whether it is the same one instead of creating a duplicate.
+- Never delete or overwrite rows without the user's explicit confirmation.
 
 ### Files and format
 - The user's uploaded files are in `{inbox}`.
@@ -167,7 +185,7 @@ async def run_agent(chat_id: int, prompt: str, lang: str) -> tuple[str, list[Pat
     session_id = load_sessions().get(str(chat_id))
     rules = TELEGRAM_RULES.format(
         inbox=inbox, outbox=outbox, workdir=workdir, lang_full=LANG_FULL[lang],
-        profile=workdir / "profile.md",
+        profile=workdir / "profile.md", ledger=workdir / "hisob.xlsx",
     )
 
     def make_options(resume: str | None) -> ClaudeAgentOptions:
@@ -392,6 +410,68 @@ async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+# ---------------------------------------------------------------- daily report
+DAILY_PROMPT = (
+    "It is the scheduled evening report. From the ledger, summarise TODAY for the owner in "
+    "plain words, 3-5 short sentences, no tables or symbols (it will also be read aloud): "
+    "revenue, number of orders, profit, best-selling product, stock that is running low, and "
+    "anything unusual. If nothing was recorded today, say so. End by asking whether there were "
+    "other sales or expenses today that are not recorded yet. Do not create files."
+)
+
+
+def chat_lang(chat_id: int) -> str:
+    saved = _load(LANGS_FILE).get(str(chat_id))
+    return saved if saved in LANGS else from_telegram(None)
+
+
+async def send_daily_report(bot, chat_id: int) -> None:
+    lock = _locks.setdefault(chat_id, asyncio.Lock())
+    if lock.locked():
+        return
+    lang = chat_lang(chat_id)
+    async with lock:
+        try:
+            text, _ = await run_agent(chat_id, DAILY_PROMPT, lang)
+        except Exception:  # noqa: BLE001
+            log.exception("daily report failed for chat %s", chat_id)
+            return
+    await bot.send_message(chat_id, t("daily_title", lang))
+    for part in split_text(text):
+        await bot.send_message(chat_id, part)
+    if tts.is_configured():
+        try:
+            path = await tts.synthesize(text, lang)
+            with path.open("rb") as fh:
+                if path.suffix == ".ogg":
+                    await bot.send_voice(chat_id, voice=fh)
+                else:
+                    await bot.send_audio(chat_id, audio=fh, filename="hisobot.wav")
+        except Exception as exc:  # noqa: BLE001 — voice is a bonus, text already sent
+            log.warning("TTS failed for chat %s: %s", chat_id, exc)
+
+
+async def daily_job(context: ContextTypes.DEFAULT_TYPE) -> None:
+    for chat_id, state in _load(DAILY_FILE).items():
+        if state == "on":
+            await send_daily_report(context.bot, int(chat_id))
+
+
+async def cmd_daily(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        return
+    lang, chat_id = user_lang(update), update.effective_chat.id
+    arg = (context.args[0].lower() if context.args else "")
+    if arg in ("now", "hozir", "сейчас"):
+        await send_daily_report(context.bot, chat_id)
+        return
+    turn_on = _load(DAILY_FILE).get(str(chat_id)) != "on" if arg not in ("on", "off") else arg == "on"
+    _store(DAILY_FILE, chat_id, "on" if turn_on else None)
+    await update.message.reply_text(
+        t("daily_on", lang, time=DAILY_TIME) if turn_on else t("daily_off", lang)
+    )
+
+
 async def post_init(app: Application) -> None:
     """Show the command menu in the user's Telegram app language."""
     for code, cmds in COMMANDS.items():
@@ -412,6 +492,9 @@ def main() -> None:
     app.add_handler(CommandHandler("lang", cmd_lang))
     app.add_handler(CommandHandler("profile", cmd_profile))
     app.add_handler(CommandHandler("report", cmd_report))
+    app.add_handler(CommandHandler("daily", cmd_daily))
+    hour, minute = (int(x) for x in DAILY_TIME.split(":"))
+    app.job_queue.run_daily(daily_job, time=dtime(hour, minute, tzinfo=TZ), name="daily-report")
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(CallbackQueryHandler(on_lang_button, pattern=r"^lang:"))
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO | filters.VIDEO_NOTE, on_voice))

@@ -63,10 +63,26 @@ aylantiradi, "🎤 Tushundim: «…»" deb ko'rsatadi va keyin agent sifatida ja
 Ovoz yozuvlari matnga aylantirilgandan keyin serverda saqlanmaydi (o'chiriladi).
 Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va matn bilan ishlashda davom etadi.
 
+## 📒 Hisob daftari va 🌙 kunlik hisobot
+- **Daftar**: sotuv, xarid yoki xarajatni oddiy gapirib yuborasiz — *"Bugun Aliga 2 ta
+  Chanel sotdim, 300 mingdan, Click"* — bot uni `hisob.xlsx` daftariga yozadi va qisqa
+  tasdiq beradi. Ma'lumot yetishmasa (soni, narxi), so'raydi. O'xshash nomli tovar bo'lsa,
+  dublikat ochmasdan "shu tovarmi?" deb so'raydi.
+- **Kunlik hisobot**: `/daily` ni bosing — har kuni soat **21:00** da (Toshkent vaqti) bot
+  bugungi tushum, buyurtmalar, foyda, eng ko'p sotilgan tovar va tugayotgan qoldiqni
+  **matn + ovozli xabar** qilib yuboradi va "Bugun yana sotuv bo'ldimi?" deb so'raydi.
+  Ovoz bilan javob berasiz — bot daftarga qo'shadi.
+  - `/daily now` — hisobotni hozir olish, `/daily off` — o'chirish.
+  - Vaqtni `.env` dagi `DAILY_REPORT_TIME` bilan o'zgartirasiz.
+  - Ovozli xabar uchun `AISHA_API_KEY` kerak (o'zbek, rus, ingliz). Kalit bo'lmasa — faqat matn.
+- ℹ️ Telegram botlari telefon qo'ng'irog'i qila olmaydi, shuning uchun hisobot ovozli
+  xabar sifatida keladi — bildirishnoma bilan, xuddi qo'ng'iroqdek.
+
 ## Buyruqlar
 | Buyruq | Vazifasi |
 |---|---|
 | `/start` | Salomlashish va imkoniyatlar |
+| `/daily` | Har kuni 21:00 da kunlik hisobot (matn + ovoz). `/daily now` — hozir, `/daily off` — o'chirish |
 | `/report` | Oylik hisobot (Excel): foyda-zarar, pul oqimi, soliqlar, qarzdorlar, ogohlantirishlar. Davr ko'rsatish mumkin: `/report noyabr 2026` |
 | `/profile` | Biznes profili: agent biznesingizni bir marta so'rab, eslab qoladi |
 | `/new` | Yangi suhbat (fayllar saqlanadi) |
