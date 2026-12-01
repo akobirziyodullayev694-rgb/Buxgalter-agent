@@ -18,7 +18,7 @@ T: dict[str, dict[str, str]] = {
             "• Oy yopilishi, moliyaviy hisobotlar, solishtirish\n"
             "• IFRS va buxgalteriya savollari\n\n"
             "Fayl yuboring, savol yozing yoki 🎤 ovozli xabar yuboring — o'zbek, rus yoki ingliz tilida.\n\n"
-            "Buyruqlar:\n/report — oylik hisobot\n/daily — har kuni 21:00 da hisobot\n/profile — biznes profili\n/new — yangi suhbat\n/files — fayllar\n/lang — til\n/id — ID raqamingiz"
+            "Buyruqlar:\n/report — oylik hisobot\n/daily — har kuni 21:00 da hisobot\n/call — hisobotni qo'ng'iroq qilib aytish\n/profile — biznes profili\n/new — yangi suhbat\n/files — fayllar\n/lang — til\n/id — ID raqamingiz"
         ),
         "ru": (
             "Здравствуйте! Я — AI-бухгалтер (МСФО + налоги Узбекистана).\n\n"
@@ -28,7 +28,7 @@ T: dict[str, dict[str, str]] = {
             "• Закрытие месяца, финансовая отчётность, сверки\n"
             "• Вопросы по МСФО и бухучёту\n\n"
             "Отправьте файл, напишите вопрос или 🎤 голосовое — на русском, узбекском или английском.\n\n"
-            "Команды:\n/report — месячный отчёт\n/daily — отчёт каждый день в 21:00\n/profile — профиль бизнеса\n/new — новый диалог\n/files — файлы\n/lang — язык\n/id — ваш ID"
+            "Команды:\n/report — месячный отчёт\n/daily — отчёт каждый день в 21:00\n/call — отчёт звонком\n/profile — профиль бизнеса\n/new — новый диалог\n/files — файлы\n/lang — язык\n/id — ваш ID"
         ),
         "en": (
             "Hello! I'm an AI accountant (IFRS + Uzbekistan taxes).\n\n"
@@ -38,7 +38,7 @@ T: dict[str, dict[str, str]] = {
             "• Month-end close, financial statements, reconciliations\n"
             "• IFRS and accounting questions\n\n"
             "Send a file, type a question or send a 🎤 voice message — in English, Uzbek or Russian.\n\n"
-            "Commands:\n/report — monthly report\n/daily — daily report at 21:00\n/profile — business profile\n/new — new conversation\n/files — files\n/lang — language\n/id — your ID"
+            "Commands:\n/report — monthly report\n/daily — daily report at 21:00\n/call — report by phone call\n/profile — business profile\n/new — new conversation\n/files — files\n/lang — language\n/id — your ID"
         ),
     },
     "no_access": {
@@ -115,12 +115,34 @@ T: dict[str, dict[str, str]] = {
         "ru": "🔕 Ежедневный отчёт выключен. Включить: /daily on",
         "en": "🔕 Daily report turned off. Turn on: /daily on",
     },
+    "call_on": {
+        "uz": "📞 Tayyor! Har kuni {time} da {user} ga Telegram orqali qo'ng'iroq qilib, hisobotni o'zbekcha o'qib beraman.\n\nMuhim: bir marta @CallMeBot_txtbot ga /start yozing — busiz qo'ng'iroq kelmaydi.\nSinash: /call test · O'chirish: /call off",
+        "ru": "📞 Готово! Каждый день в {time} буду звонить {user} в Telegram и зачитывать отчёт.\n\nВажно: один раз отправьте /start боту @CallMeBot_txtbot — без этого звонок не придёт.\nПроверить: /call test · Выключить: /call off",
+        "en": "📞 Done! Every day at {time} I'll call {user} on Telegram and read the report aloud.\n\nImportant: send /start to @CallMeBot_txtbot once — calls won't arrive without it.\nTest: /call test · Turn off: /call off",
+    },
+    "call_off": {"uz": "📵 Qo'ng'iroq o'chirildi. Hisobot matn va ovozli xabar bo'lib keladi.", "ru": "📵 Звонки выключены. Отчёт будет приходить текстом и голосовым.", "en": "📵 Calls turned off. The report will come as text and a voice message."},
+    "call_need_user": {
+        "uz": "Telegram username'ingizni yozing, masalan: /call @akobir. (Username Telegram sozlamalarida o'rnatiladi.)",
+        "ru": "Укажите ваш Telegram username, например: /call @akobir. (Username задаётся в настройках Telegram.)",
+        "en": "Send your Telegram username, e.g. /call @akobir. (Set it in Telegram settings.)",
+    },
+    "call_not_setup": {
+        "uz": "📞 Qo'ng'iroq hali sozlanmagan: bot egasi .env da PUBLIC_BASE_URL va AISHA_API_KEY ni ko'rsatishi kerak.",
+        "ru": "📞 Звонки ещё не настроены: владельцу бота нужно указать PUBLIC_BASE_URL и AISHA_API_KEY в .env.",
+        "en": "📞 Calls are not set up yet: the bot owner must set PUBLIC_BASE_URL and AISHA_API_KEY in .env.",
+    },
+    "call_failed": {"uz": "📞 Qo'ng'iroq qilib bo'lmadi ({err}). Hisobot yuqorida.", "ru": "📞 Не удалось позвонить ({err}). Отчёт выше.", "en": "📞 Couldn't place the call ({err}). The report is above."},
+    "call_test_text": {
+        "uz": "Assalomu alaykum! Bu buxgalter botingiz. Qo'ng'iroq ishlayapti, har kuni kechqurun shu tarzda hisobot beraman.",
+        "ru": "Здравствуйте! Это ваш бот-бухгалтер. Звонок работает, каждый вечер я буду так докладывать отчёт.",
+        "en": "Hello! This is your accountant bot. Calls work — I'll report like this every evening.",
+    },
 }
 
 COMMANDS = {
-    "uz": [("report", "Oylik hisobot"), ("daily", "Kunlik hisobot 21:00"), ("profile", "Biznes profili"), ("new", "Yangi suhbat"), ("files", "Fayllar va hisobotlar"), ("lang", "Tilni o'zgartirish"), ("id", "ID raqamim")],
-    "ru": [("report", "Месячный отчёт"), ("daily", "Отчёт в 21:00"), ("profile", "Профиль бизнеса"), ("new", "Новый диалог"), ("files", "Файлы и отчёты"), ("lang", "Сменить язык"), ("id", "Мой ID")],
-    "en": [("report", "Monthly report"), ("daily", "Daily report 21:00"), ("profile", "Business profile"), ("new", "New conversation"), ("files", "Files and reports"), ("lang", "Change language"), ("id", "My ID")],
+    "uz": [("report", "Oylik hisobot"), ("daily", "Kunlik hisobot 21:00"), ("call", "Qo'ng'iroq bilan hisobot"), ("profile", "Biznes profili"), ("new", "Yangi suhbat"), ("files", "Fayllar va hisobotlar"), ("lang", "Tilni o'zgartirish"), ("id", "ID raqamim")],
+    "ru": [("report", "Месячный отчёт"), ("daily", "Отчёт в 21:00"), ("call", "Отчёт звонком"), ("profile", "Профиль бизнеса"), ("new", "Новый диалог"), ("files", "Файлы и отчёты"), ("lang", "Сменить язык"), ("id", "Мой ID")],
+    "en": [("report", "Monthly report"), ("daily", "Daily report 21:00"), ("call", "Report by phone call"), ("profile", "Business profile"), ("new", "New conversation"), ("files", "Files and reports"), ("lang", "Change language"), ("id", "My ID")],
 }
 
 

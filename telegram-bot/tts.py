@@ -32,8 +32,8 @@ def _shorten(text: str, limit: int = MAX_CHARS) -> str:
     return text[: cut + 1] if cut > limit // 2 else text[:limit]
 
 
-async def synthesize(text: str, lang: str) -> Path:
-    """Return a path to a voice file: .ogg (Opus) if ffmpeg is available, else .wav."""
+async def synthesize_wav(text: str, lang: str) -> Path:
+    """Generate speech with Aisha and return the downloaded WAV file."""
     data = {"transcript": _shorten(text), "language": lang if lang in ("uz", "ru", "en") else "uz"}
     if data["language"] == "uz":
         data.update(model=os.environ.get("TTS_VOICE", "Gulnoza"), mood="Neutral", speed="1.0")
@@ -51,15 +51,25 @@ async def synthesize(text: str, lang: str) -> Path:
         url = audio_path if audio_path.startswith("http") else BASE + audio_path
         audio = await client.get(url)
         audio.raise_for_status()
-
-    tmp = Path(tempfile.mkdtemp(prefix="tts_"))
-    wav = tmp / "report.wav"
+    wav = Path(tempfile.mkdtemp(prefix="tts_")) / "report.wav"
     wav.write_bytes(audio.content)
+    return wav
+
+
+async def convert(wav: Path, fmt: str, dest: Path | None = None) -> Path | None:
+    """Convert WAV to 'ogg' (Opus, for Telegram voice) or 'mp3' (for phone calls) with ffmpeg."""
     if not shutil.which("ffmpeg"):
-        return wav
-    ogg = tmp / "report.ogg"
+        return None
+    out = dest or wav.with_suffix("." + fmt)
+    codec = ["-c:a", "libopus", "-b:a", "32k"] if fmt == "ogg" else ["-c:a", "libmp3lame", "-b:a", "64k"]
     proc = await asyncio.create_subprocess_exec(
-        "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-c:a", "libopus", "-b:a", "32k", str(ogg)
+        "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), *codec, str(out)
     )
     await proc.wait()
-    return ogg if proc.returncode == 0 and ogg.exists() else wav
+    return out if proc.returncode == 0 and out.exists() else None
+
+
+async def synthesize(text: str, lang: str) -> Path:
+    """Return a voice file for Telegram: .ogg (Opus) if ffmpeg is available, else .wav."""
+    wav = await synthesize_wav(text, lang)
+    return await convert(wav, "ogg") or wav

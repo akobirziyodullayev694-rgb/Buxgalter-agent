@@ -75,14 +75,37 @@ Kalit ko'rsatilmasa, bot ovozli xabarga "hali sozlanmagan" deb javob beradi va m
   - `/daily now` — hisobotni hozir olish, `/daily off` — o'chirish.
   - Vaqtni `.env` dagi `DAILY_REPORT_TIME` bilan o'zgartirasiz.
   - Ovozli xabar uchun `AISHA_API_KEY` kerak (o'zbek, rus, ingliz). Kalit bo'lmasa — faqat matn.
-- ℹ️ Telegram botlari telefon qo'ng'irog'i qila olmaydi, shuning uchun hisobot ovozli
-  xabar sifatida keladi — bildirishnoma bilan, xuddi qo'ng'iroqdek.
+
+## 📞 Hisobotni Telegram qo'ng'irog'i bilan olish (o'zbekcha ovozda)
+Telegram botlari o'zi qo'ng'iroq qila olmaydi, shuning uchun qo'ng'iroqni **CallMeBot**
+xizmati qiladi, ovozni esa **Aisha** (o'zbekcha Gulnoza ovozi) tayyorlaydi:
+
+```
+21:00 → agent hisobot yozadi → Aisha o'zbekcha ovoz → MP3 → CallMeBot Telegram'dan qo'ng'iroq qiladi
+```
+
+Sozlash (bir marta):
+1. Telegram'da **@CallMeBot_txtbot** ga `/start` yozing (ruxsat berish uchun, majburiy).
+2. Telegram sozlamalarida **username** o'rnating (masalan `@akobir`).
+3. `.env` da `AISHA_API_KEY` va `PUBLIC_BASE_URL=http://SERVER_IP:8080` ni yozing,
+   serverda 8080-portni oching (`docker-compose.yml` da ochilgan).
+4. Botga `/call` yozing (yoki `/call @username`), keyin `/daily` yoqilgan bo'lsin.
+5. Sinab ko'ring: `/call test` — darhol qo'ng'iroq keladi.
+
+Bilish kerak:
+- Bepul qo'ng'iroq qisqa (~30 soniya), shuning uchun qo'ng'iroqda **qisqa xulosa**
+  o'qiladi; batafsil matn va ovozli xabar chatga keladi.
+- Qo'ng'iroq bir tomonlama (bot gapiradi). Javobni ovozli xabar bilan yozasiz.
+- CallMeBot — tashqi, norasmiy xizmat; hisobot audiosi unga havola orqali beriladi
+  (tasodifiy nomli fayl, 1 soatdan keyin o'chiriladi).
+- `/call off` — qo'ng'iroqni o'chirish.
 
 ## Buyruqlar
 | Buyruq | Vazifasi |
 |---|---|
 | `/start` | Salomlashish va imkoniyatlar |
 | `/daily` | Har kuni 21:00 da kunlik hisobot (matn + ovoz). `/daily now` — hozir, `/daily off` — o'chirish |
+| `/call` | Kunlik hisobotni Telegram qo'ng'irog'i bilan o'zbekcha o'qib berish. `/call test` — sinash, `/call off` — o'chirish |
 | `/report` | Oylik hisobot (Excel): foyda-zarar, pul oqimi, soliqlar, qarzdorlar, ogohlantirishlar. Davr ko'rsatish mumkin: `/report noyabr 2026` |
 | `/profile` | Biznes profili: agent biznesingizni bir marta so'rab, eslab qoladi |
 | `/new` | Yangi suhbat (fayllar saqlanadi) |

@@ -17,6 +17,7 @@ from datetime import time as dtime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import callme
 import stt
 import tts
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
@@ -46,6 +47,8 @@ MAX_FILE_MB = 20  # Telegram bot API download limit
 SESSIONS_FILE = WORK_ROOT / "sessions.json"
 LANGS_FILE = WORK_ROOT / "langs.json"
 DAILY_FILE = WORK_ROOT / "daily.json"  # chat_id -> "on"
+CALLS_FILE = WORK_ROOT / "calls.json"  # chat_id -> Telegram @username for CallMeBot
+PUBLIC_DIR = WORK_ROOT / "public"  # MP3s served to CallMeBot (random names, deleted after 1 h)
 TZ = ZoneInfo(os.environ.get("BOT_TIMEZONE", "Asia/Tashkent"))
 DAILY_TIME = os.environ.get("DAILY_REPORT_TIME", "21:00")  # HH:MM in BOT_TIMEZONE
 TG_LIMIT = 4000
@@ -449,6 +452,18 @@ async def send_daily_report(bot, chat_id: int) -> None:
                     await bot.send_audio(chat_id, audio=fh, filename="hisobot.wav")
         except Exception as exc:  # noqa: BLE001 — voice is a bonus, text already sent
             log.warning("TTS failed for chat %s: %s", chat_id, exc)
+    await place_call(bot, chat_id, text, lang)
+
+
+async def place_call(bot, chat_id: int, text: str, lang: str) -> None:
+    username = _load(CALLS_FILE).get(str(chat_id))
+    if not username or not callme.is_configured():
+        return
+    try:
+        await callme.call_with_report(PUBLIC_DIR, username, text, lang)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("call failed for chat %s: %s", chat_id, exc)
+        await bot.send_message(chat_id, t("call_failed", lang, err=exc))
 
 
 async def daily_job(context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -472,6 +487,32 @@ async def cmd_daily(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+async def cmd_call(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not allowed(update):
+        return
+    lang, chat_id = user_lang(update), update.effective_chat.id
+    if not callme.is_configured():
+        await update.message.reply_text(t("call_not_setup", lang))
+        return
+    arg = context.args[0] if context.args else ""
+    if arg.lower() == "off":
+        _store(CALLS_FILE, chat_id, None)
+        await update.message.reply_text(t("call_off", lang))
+        return
+    if arg.lower() == "test":
+        if not _load(CALLS_FILE).get(str(chat_id)):
+            await update.message.reply_text(t("call_need_user", lang))
+            return
+        await place_call(context.bot, chat_id, t("call_test_text", lang), lang)
+        return
+    username = arg or (update.effective_user.username or "")
+    if not username:
+        await update.message.reply_text(t("call_need_user", lang))
+        return
+    _store(CALLS_FILE, chat_id, username.lstrip("@"))
+    await update.message.reply_text(t("call_on", lang, user="@" + username.lstrip("@"), time=DAILY_TIME))
+
+
 async def post_init(app: Application) -> None:
     """Show the command menu in the user's Telegram app language."""
     for code, cmds in COMMANDS.items():
@@ -493,6 +534,9 @@ def main() -> None:
     app.add_handler(CommandHandler("profile", cmd_profile))
     app.add_handler(CommandHandler("report", cmd_report))
     app.add_handler(CommandHandler("daily", cmd_daily))
+    app.add_handler(CommandHandler("call", cmd_call))
+    if callme.PUBLIC_BASE_URL:
+        callme.start_media_server(PUBLIC_DIR)
     hour, minute = (int(x) for x in DAILY_TIME.split(":"))
     app.job_queue.run_daily(daily_job, time=dtime(hour, minute, tzinfo=TZ), name="daily-report")
     app.add_handler(CommandHandler("id", cmd_id))

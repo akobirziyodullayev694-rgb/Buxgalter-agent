@@ -6,6 +6,8 @@ services:
     env_file: telegram-bot/.env
     volumes:
       - workspace:/app/workspace   # uploaded files, reports, sessions
+    ports:
+      - "8080:8080"                  # serves the call MP3 to CallMeBot (only needed for /call)
     restart: unless-stopped
 
 volumes:
