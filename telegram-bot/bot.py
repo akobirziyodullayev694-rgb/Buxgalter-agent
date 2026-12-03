@@ -41,8 +41,8 @@ ALLOWED_USER_IDS = {
 }
 AGENT_DIR = Path(os.environ.get("AGENT_DIR", Path(__file__).resolve().parent.parent))
 WORK_ROOT = AGENT_DIR / "workspace"
-MODEL = os.environ.get("CLAUDE_MODEL") or None  # e.g. "sonnet", "opus"
-MAX_BUDGET_USD = float(os.environ.get("MAX_BUDGET_USD", "2.0"))  # per request
+MODEL = os.environ.get("CLAUDE_MODEL") or "sonnet"  # default to the cheaper model; "opus" costs several times more
+MAX_BUDGET_USD = float(os.environ.get("MAX_BUDGET_USD", "0.5"))  # per request
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "40"))
 MAX_FILE_MB = 20  # Telegram bot API download limit
 SESSIONS_FILE = WORK_ROOT / "sessions.json"
